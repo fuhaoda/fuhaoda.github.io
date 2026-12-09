@@ -11,6 +11,8 @@ const MEDIA_EXTENSIONS = new Set([
   "aiff",
   "alac",
   "mp4",
+  "mpg",
+  "mpeg",
   "mkv",
   "avi",
   "mov",
@@ -18,13 +20,16 @@ const MEDIA_EXTENSIONS = new Set([
 ]);
 const LANGUAGES = new Set([
   "国语",
-  "国",
   "粤语",
   "闽南",
   "英语",
   "韩语",
   "日语",
   "其它",
+]);
+const LANGUAGE_ALIASES = new Map([
+  ["国", "国语"],
+  ["其他", "其它"],
 ]);
 const ENGLISH_ARTISTS = [
   "Ariana Grande, Jessie J, Nicki Minaj",
@@ -88,11 +93,13 @@ function prepareFilename(raw) {
 function splitKnownFormat(item) {
   const { stem, indexed } = item;
   const fields = stem.split("-");
-  if (fields.length >= 4 && LANGUAGES.has(fields.at(-2).trim())) {
+  const languageLabel = fields.at(-2)?.trim();
+  const language = LANGUAGE_ALIASES.get(languageLabel) ?? languageLabel;
+  if (fields.length >= 4 && LANGUAGES.has(language)) {
     return {
       artist: fields[0].trim(),
       title: fields.slice(1, -2).join("-").trim(),
-      language: fields.at(-2).trim() === "国" ? "国语" : fields.at(-2).trim(),
+      language,
     };
   }
   if (stem.includes(" - ")) {
@@ -176,7 +183,7 @@ export function parseCatalog(text) {
 /** Match every query term against the same recording, optionally by language. */
 export function searchCatalog(catalog, query, { language = "all" } = {}) {
   const terms = tokenizeQuery(query);
-  const selectedLanguage = language === "国" ? "国语" : language;
+  const selectedLanguage = LANGUAGE_ALIASES.get(language) ?? language;
   const matches = catalog.filter(
     (entry) =>
       (selectedLanguage === "all" || entry.language === selectedLanguage) &&
